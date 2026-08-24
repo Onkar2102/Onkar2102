@@ -37,7 +37,7 @@
 
 <div align="center">
   <img src="https://github-stats-extended.vercel.app/api?username=Onkar2102&show_icons=true&hide_rank=true&include_all_commits=true&hide_border=true&bg_color=FFFFFF&title_color=2E3440&text_color=2E3440&icon_color=5E81AC&custom_title=GitHub%20Stats&v=26" height="165em" alt="GitHub Stats" />
-  <img src="https://github-stats-extended.vercel.app/api/top-langs/?username=Onkar2102&layout=compact&langs_count=8&hide=HTML,CSS,Shell&hide_border=true&bg_color=FFFFFF&title_color=2E3440&text_color=2E3440&custom_title=Top%20Languages&v=26" height="165em" alt="Top Languages" />
+  <img src="https://github-stats-extended.vercel.app/api/top-langs/?username=Onkar2102&layout=compact&langs_count=8&hide=HTML,CSS,Shell&hide_border=true&bg_color=FFFFFF&title_color=2E3440&text_color=2E3440&custom_title=Top%20Languages&v=27" height="165em" alt="Top Languages" />
 </div>
 
 <br/>
