@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 
+# The theme: teal is Data, violet is Dreams, orange is Dharma.
 THEMES = {
     "light": dict(surface="#ffffff", ink="#1f2328", soft="#59636e", grid="#d8dee4",
                   mute="#8c959f", teal="#00897a", orange="#e8590c", violet="#6a4ce2", contour="#00897a"),
@@ -68,13 +69,55 @@ def nice_date(iso, day=False):
     return f"{d:%b} {d.day}, {d.year}" if day else f"{d:%b %Y}"
 
 
-# --- Hero: a small evolutionary search on a fitness landscape ---------------
+# --- Motifs: Dreams is a crescent moon, Dharma a wheel, Data is dots ---------
+
+def moon(x, y, r, color):
+    """A solid crescent centred on (x, y)."""
+    return (f'<path transform="translate({x:.1f} {y:.1f}) rotate(-25)" fill="{color}" '
+            f'd="M{r * .35:.1f} {-r * .94:.1f}A{r} {r} 0 1 0 {r * .35:.1f} {r * .94:.1f}'
+            f'A{r * .98:.1f} {r * .98:.1f} 0 0 1 {r * .35:.1f} {-r * .94:.1f}Z"/>')
+
+
+def dotted_moon(x, y, r, color):
+    pitch, dots = r / 5.6, []
+    for row in range(-7, 8):
+        for col in range(-8, 9):
+            dx, dy = (col + (row % 2) / 2) * pitch, row * pitch * .87
+            if math.hypot(dx, dy) <= r and math.hypot(dx - r * .46, dy + r * .22) > r * .89:
+                dots.append(f'<circle cx="{x + dx:.1f}" cy="{y + dy:.1f}" r="{pitch * .38:.1f}"/>')
+    return f'<g fill="{color}">{"".join(dots)}</g>'
+
+
+def wheel(x, y, r, color, surface="none"):
+    """A dharma wheel with twenty-four spokes, turning slowly."""
+    parts = [f'<circle r="{r}" fill="{surface}" stroke-width="2"/><circle r="{r * .8:.1f}" fill="none" stroke-opacity=".6"/>'
+             f'<circle r="{r * .19:.1f}" fill="none" stroke-width="1.5"/>']
+    for spoke in range(24):
+        c, s = math.cos(math.tau * spoke / 24), math.sin(math.tau * spoke / 24)
+        parts.append(f'<path d="M{r * .19 * c:.1f} {r * .19 * s:.1f}L{r * .8 * c:.1f} {r * .8 * s:.1f}" stroke-opacity=".75"/>'
+                     f'<circle cx="{r * .9 * c:.1f}" cy="{r * .9 * s:.1f}" r="{r * .04:.1f}" fill="{color}" stroke="none"/>')
+    return f'<g transform="translate({x:.1f} {y:.1f})" stroke="{color}"><g class="wheel">{"".join(parts)}</g></g>'
+
+
+def small_wheel(x, y, r, color):
+    spokes = "".join(f"M0 0L{r * math.cos(math.tau * k / 8):.1f} {r * math.sin(math.tau * k / 8):.1f}" for k in range(8))
+    return (f'<g transform="translate({x:.1f} {y:.1f})" stroke="{color}" fill="none">'
+            f'<circle r="{r}" stroke-width="1.8"/><path d="{spokes}" stroke-width="1.1"/></g>')
+
+
+# --- Hero: a small evolutionary search on a fitness landscape ----------------
+# The population is Data. One peak is Dreams, the other is Dharma.
 
 PEAKS = [(0.70, 0.30, 0.20, 1.00), (0.33, 0.66, 0.17, 0.86),
          (0.93, 0.80, 0.13, 0.55), (0.16, 0.16, 0.13, 0.42)]
 GENERATIONS = 9
 STEP = 1.3  # seconds per generation
 HOLD = 5.0  # seconds to rest on the final population
+
+
+def on_motif(x, y):
+    """True where a dot would cover the moon or the wheel."""
+    return any(math.hypot((x - px) * 560, (y - py) * 300) < 52 for px, py, *_ in PEAKS[:2])
 
 
 def fitness(x, y):
@@ -115,7 +158,7 @@ def evolve():
                 parent = rng.choice(parents)
                 child = (parent[0] + rng.gauss(0, 0.05), parent[1] + rng.gauss(0, 0.06))
                 inside = 0.02 < child[0] < 0.98 and 0.04 < child[1] < 0.96
-                if inside and nearest_peak(*child) == species and fitness(*child) > fitness(*population[slot]):
+                if inside and nearest_peak(*child) == species and not on_motif(*child) and fitness(*child) > fitness(*population[slot]):
                     replaced[slot] = (parent, child)
             for slot, track in enumerate(moves):
                 track.append(replaced.get(slot))
@@ -178,7 +221,7 @@ def join(segments):
 def hero(theme, narrow):
     t = THEMES[theme]
     if narrow:
-        width, height, box = NARROW, 356, (0, 78, NARROW, 278)
+        width, height, box = NARROW, 400, (0, 122, NARROW, 278)
     else:
         width, height, box = WIDE, 300, (300, 0, 560, 300)
 
@@ -196,14 +239,23 @@ def hero(theme, narrow):
         body.append(f'<path d="{path}" fill="none" stroke="{t["contour"]}" '
                     f'stroke-opacity="{0.16 + 0.045 * n:.2f}" stroke-width="1"/>')
 
+    size = 30 if narrow else 40
+    for n, (x, y) in enumerate([(.08, .42), (.22, .34), (.40, .10), (.52, .60), (.50, .92), (.20, .92), (.86, .52), (.60, .06)]):
+        x, y = place(x, y)
+        body.append(f'<circle class="star" style="animation-delay:{-n * .9:.1f}s" cx="{x:.1f}" cy="{y:.1f}" '
+                    f'r="{1.6 + n % 3 * .4:.1f}" fill="{t["violet"]}"/>')
+    body.append(wheel(*place(*PEAKS[0][:2]), size, t["orange"], t["surface"]))
+    x, y = place(*PEAKS[1][:2])
+    body.append(dotted_moon(x + size * .2, y, size * .85, t["violet"]))
+
     total = GENERATIONS * STEP + HOLD
     css, trails, dots = [], [], []
 
     def pct(seconds):
         return f"{100 * seconds / total:.2f}%"
 
-    for n, (species, start, moves) in enumerate(evolve()):
-        color = t["teal"] if species == 0 else t["orange"]
+    color = t["teal"]
+    for n, (_, start, moves) in enumerate(evolve()):
         x, y = place(*start)
         frames = [f"0%{{transform:translate({x:.1f}px,{y:.1f}px);opacity:1}}"]
         for g, move in enumerate(moves):
@@ -236,95 +288,31 @@ def hero(theme, narrow):
     # Fade the whole population at the loop point instead of snapping back.
     css.append(f"@keyframes loop{{0%{{opacity:0}}3%{{opacity:1}}96%{{opacity:1}}100%{{opacity:0}}}}"
                f".p{{animation:loop {total:.1f}s linear infinite}}")
+    css.append("@keyframes star{50%{opacity:.2}}.star{animation:star 7s ease-in-out infinite}"
+               "@keyframes turn{to{transform:rotate(360deg)}}.wheel{animation:turn 90s linear infinite}")
     css.append("@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
     css.append(f".n{{font-size:{46 if narrow else 58}px;font-weight:600;fill:{t['ink']};letter-spacing:-.03em}}"
-               )
+               f".g{{font-size:{17 if narrow else 19}px;fill:{t['soft']}}}")
     if narrow:
-        body.append(text(4, 52, "Onkar Shelar", "n"))
+        name_x, name_y, words_y = 4, 52, 87
     else:
-        body.append(text(2, 170, "Onkar Shelar", "n"))
+        name_x, name_y, words_y = 2, 150, 190
+    body.append(text(name_x, name_y, "Onkar Shelar", "n"))
+    # Each word carries its motif, which doubles as the key to the picture.
+    scale, icon_y = (.9 if narrow else 1), words_y - 6
+    x = name_x + 9
+    body.append("".join(f'<circle cx="{x + dx}" cy="{icon_y + dy}" r="2.6" fill="{t["teal"]}"/>'
+                        for dx, dy in [(-4, 4), (3, 4), (3, -3)]))
+    body.append(text(x + 14, words_y, "Data", "g"))
+    x += 82 * scale
+    body.append(moon(x + 2, icon_y, 8, t["violet"]))
+    body.append(text(x + 14, words_y, "Dreams", "g"))
+    x += 108 * scale
+    body.append(small_wheel(x, icon_y, 8, t["orange"]))
+    body.append(text(x + 15, words_y, "Dharma", "g"))
     return svg(width, height, theme,
-               "Onkar Shelar. Beside the name, an evolutionary search climbs "
-               "two peaks of a fitness landscape.", "".join(body), "".join(css))
-
-
-# --- Triad: Data, Dreams, Dharma ---------------------------------------------
-# Three pictures drawn in the same dots, each centred on (0, 0) and about
-# 200 wide and 150 tall.
-
-def dot(x, y, r, extra=""):
-    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}"{extra}/>'
-
-
-def data_picture(hours):
-    """My commits by hour of day, stacked as dots that drop into place."""
-    pitch = 8.4
-    per_dot = max(1, math.ceil(max(hours) / 16))
-    out = [f'<path d="M{-12 * pitch:.1f} 72H{12 * pitch:.1f}" stroke="currentColor" stroke-opacity=".45"/>']
-    for hour, n in enumerate(hours):
-        column = "".join(dot((hour - 11.5) * pitch, 65 - k * pitch, 3) for k in range(math.ceil(n / per_dot)))
-        if column:
-            out.append(f'<g class="drop" style="animation-delay:{hour * .06:.2f}s">{column}</g>')
-    return "".join(out)
-
-
-def dreams_picture():
-    """A crescent moon and a few stars over a slow swell."""
-    out, pitch = [], 6.6
-    for row in range(-7, 8):
-        for col in range(-8, 9):
-            x, y = (col + (row % 2) / 2) * pitch, row * pitch * .87
-            if math.hypot(x, y) <= 37 and math.hypot(x - 17, y + 8) > 33:
-                out.append(dot(x + 6, y - 32, 2.5))
-    for n, (x, y, r) in enumerate([(-82, -52, 2), (-56, -18, 1.5), (-44, -66, 1.5), (30, -44, 2),
-                                   (62, -64, 1.5), (84, -30, 2.2), (54, -12, 1.5), (-88, -8, 1.5)]):
-        out.append(dot(x, y, r, f' class="star" style="animation-delay:{-n * .9:.1f}s"'))
-    for row in range(4):
-        for col in range(24):
-            phase = col / 24 * 2 + row * .1
-            y = 24 + row * 14 + 4 * math.sin(math.tau * phase)
-            out.append(dot((col - 11.5) * 8.4, y, 2.8 - row * .4,
-                           f' class="wave" opacity="{1 - row * .22:.2f}" style="animation-delay:{-phase * 6 % 6 - 6:.2f}s"'))
-    return "".join(out)
-
-
-def dharma_picture():
-    """The dharma wheel with twenty-four spokes, turning slowly."""
-    out = ['<g fill="none" stroke="currentColor"><circle r="72" stroke-width="2"/>'
-           '<circle r="58" stroke-opacity=".5"/><circle r="13" stroke-width="2"/></g>', dot(0, 0, 4.5)]
-    for spoke in range(24):
-        c, s = math.cos(math.tau * spoke / 24), math.sin(math.tau * spoke / 24)
-        out.append(f'<path d="M{13 * c:.1f} {13 * s:.1f}L{58 * c:.1f} {58 * s:.1f}" stroke="currentColor" stroke-opacity=".6"/>')
-        out.append(dot(65 * c, 65 * s, 3))
-        out.append(dot(40 * c, 40 * s, 2.2))
-    return f'<g class="wheel">{"".join(out)}</g>'
-
-
-def triad(data, theme, narrow):
-    t = THEMES[theme]
-    pictures = [("Data", t["teal"], data_picture(data["hours"])),
-                ("Dreams", t["violet"], dreams_picture()),
-                ("Dharma", t["orange"], dharma_picture())]
-    width, height = (NARROW, 540) if narrow else (WIDE, 254)
-    body = []
-    for n, (word, color, picture) in enumerate(pictures):
-        if narrow:
-            x, y, wx, wy, anchor = 112, 90 + n * 180, 252, 101 + n * 180, "start"
-        else:
-            x, y, anchor = 128 + n * 302, 102, "middle"
-            wx, wy = x, 230
-        body.append(f'<g transform="translate({x} {y})" fill="{color}" color="{color}">{picture}</g>')
-        body.append(text(wx, wy, word, "w", anchor))
-    css = (f".w{{font-size:{34 if narrow else 28}px;font-weight:600;fill:{t['ink']};letter-spacing:-.02em}}"
-           "@keyframes drop{from{transform:translateY(-90px);opacity:0}}"
-           ".drop{animation:drop .9s cubic-bezier(.2,.8,.3,1) both}"
-           "@keyframes star{50%{opacity:.2}}.star{animation:star 7s ease-in-out infinite}"
-           "@keyframes wave{50%{transform:translateY(-4px)}}.wave{animation:wave 6s ease-in-out infinite}"
-           "@keyframes turn{to{transform:rotate(360deg)}}.wheel{animation:turn 90s linear infinite}"
-           "@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
-    return svg(width, height, theme,
-               "Data, Dreams, Dharma. Data is my commits by hour of day, Dreams is a crescent moon over "
-               "waves, Dharma is a wheel with twenty-four spokes.", "".join(body), css)
+               "Onkar Shelar. Data, Dreams, Dharma. Beside the name, a population of data points climbs "
+               "a landscape with two summits: a crescent moon for Dreams and a wheel for Dharma.", "".join(body), "".join(css))
 
 
 # --- Lineage: every repository on one timeline -------------------------------
@@ -515,6 +503,9 @@ def activity(data, theme, narrow):
 
 # --- Rhythm and tools --------------------------------------------------------
 
+NIGHT_ENDS = 6  # commits from midnight until this hour are drawn in the Dreams color
+
+
 def hours_panel(data, t, x0, width, y0):
     hours = data["hours"]
     most = max(hours) or 1
@@ -531,11 +522,15 @@ def hours_panel(data, t, x0, width, y0):
     for h, n in enumerate(hours):
         if n:
             height = (bottom - top) * n / most
-            color = t["orange"] if h in peaks else t["teal"]
+            color = t["violet"] if h < NIGHT_ENDS else t["teal"]
             body.append(f'<path d="{bar_up(x0 + h * slot + 1.5, bottom - height, slot - 3, height)}" fill="{color}"/>')
         if h % 6 == 0:
             body.append(text(x0 + h * slot + 1.5, bottom + 19, name(h)))
     body.append(f'<path d="M{x0} {bottom + .5}H{x0 + width}" stroke="{t["mute"]}"/>')
+    night = sum(hours[:NIGHT_ENDS])
+    if night and peak >= 10:
+        body.append(moon(x0 + 9, top - 13, 7, t["violet"]))
+        body.append(text(x0 + 20, top - 8, f"{night} after midnight", "b"))
     px = x0 + (peak + .5) * slot
     anchor = "end" if peak > 17 else "start" if peak < 6 else "middle"
     px += {"end": slot / 2, "start": -slot / 2, "middle": 0}[anchor]
@@ -577,7 +572,6 @@ def main():
         for narrow in (False, True):
             suffix = f"{theme}{'-narrow' if narrow else ''}.svg"
             (ASSETS / f"hero-{suffix}").write_text(hero(theme, narrow))
-            (ASSETS / f"triad-{suffix}").write_text(triad(data, theme, narrow))
             (ASSETS / f"lineage-{suffix}").write_text(lineage(data, theme, narrow))
             (ASSETS / f"activity-{suffix}").write_text(activity(data, theme, narrow))
             (ASSETS / f"rhythm-{suffix}").write_text(rhythm(data, theme, narrow))

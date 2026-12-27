@@ -2,14 +2,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/hero-dark-narrow.svg">
   <source media="(max-width: 600px)" srcset="assets/hero-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="100%" alt="Onkar Shelar">
-</picture>
-
-<picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/triad-dark-narrow.svg">
-  <source media="(max-width: 600px)" srcset="assets/triad-light-narrow.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/triad-dark.svg">
-  <img src="assets/triad-light.svg" width="100%" alt="Data, Dreams, Dharma">
+  <img src="assets/hero-light.svg" width="100%" alt="Onkar Shelar. Data, Dreams, Dharma.">
 </picture>
 
 <p>
