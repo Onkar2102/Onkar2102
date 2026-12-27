@@ -2,7 +2,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/hero-dark-narrow.svg">
   <source media="(max-width: 600px)" srcset="assets/hero-light-narrow.svg">
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="100%" alt="Onkar Shelar. Data, Dreams, Dharma.">
+  <img src="assets/hero-light.svg" width="100%" alt="Onkar Shelar">
 </picture>
 
 <p>
