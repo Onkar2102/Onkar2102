@@ -15,13 +15,13 @@
 <br>
 
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/lineage-dark-narrow.svg">
-  <source media="(max-width: 600px)" srcset="assets/lineage-light-narrow.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="assets/lineage-dark.svg">
-  <img src="assets/lineage-light.svg" width="100%" alt="Timeline of my public repositories, with ToxSearch-S branching from ToxSearch in November 2025.">
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="assets/questions-dark-narrow.svg">
+  <source media="(max-width: 600px)" srcset="assets/questions-light-narrow.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/questions-dark.svg">
+  <img src="assets/questions-light.svg" width="100%" alt="Questions I have worked on, grouped as Evolve, Predict and Build.">
 </picture>
 
-[ToxSearch](https://github.com/Onkar2102/ToxSearch) ([paper](https://link.springer.com/chapter/10.1007/978-3-032-23607-4_9)) &nbsp;·&nbsp; [ToxSearch-S](https://github.com/Onkar2102/ToxSearch-S) &nbsp;·&nbsp; [All repositories](https://github.com/Onkar2102?tab=repositories)
+See the work: [LLM red-teaming](https://github.com/Onkar2102/ToxSearch) ([paper](https://link.springer.com/chapter/10.1007/978-3-032-23607-4_9)) · [quality-diversity search](https://github.com/Onkar2102/ToxSearch-S) · [quantum circuit search](https://github.com/Onkar2102/exaqc) · [predictive modeling](https://github.com/Onkar2102/Predictive-Analytics-for-NYC-Taxi-System) · [ecological data analysis](https://github.com/Onkar2102/Avian-Forecast-1) · [text classification](https://github.com/Onkar2102/Automated-Software-Refactoring-Commit-Classifier) · [data engineering](https://github.com/Onkar2102/Big-Data-Engineering) · [LLM applications](https://github.com/Onkar2102/Document-Portal) · [business intelligence](https://github.com/Onkar2102/Sales-Analytics)
 
 <br>
 

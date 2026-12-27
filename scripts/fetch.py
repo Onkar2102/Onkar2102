@@ -104,37 +104,12 @@ def commit_history(name, workdir):
 def summarise(total, days, histories, languages):
     """Turn raw history into the small, public summary the graphics need."""
     histories = {name: h for name, h in histories.items() if h}
-    ordered = sorted(histories, key=lambda name: (min(histories[name].values()), name))
-
-    # A repository that shares commits with an earlier-listed one grew out of it.
-    # Shared commits are credited once, to the parent.
-    repos, seen = [], {}
-    for name in ordered:
-        history = histories[name]
-        shared = [sha for sha in history if sha in seen]
-        own = {sha: when for sha, when in history.items() if sha not in seen}
-        if not own:
-            continue
-        entry = {
-            "name": name,
-            "first": min(own.values()).date().isoformat(),
-            "last": max(own.values()).date().isoformat(),
-            "commits": len(own),
-            "months": dict(sorted(Counter(w.strftime("%Y-%m") for w in own.values()).items())),
-        }
-        if shared:
-            entry["parent"] = Counter(seen[sha] for sha in shared).most_common(1)[0][0]
-            entry["branched"] = max(history[sha] for sha in shared).date().isoformat()
-        repos.append(entry)
-        seen.update({sha: name for sha in own})
-
     unique = {sha: when for h in histories.values() for sha, when in h.items()}
     hours = Counter(when.hour for when in unique.values())
     return {
         "updated": datetime.now(timezone.utc).date().isoformat(),
         "contributions": total,
         "days": dict(sorted(days.items())),
-        "repos": repos,
         "hours": [hours.get(h, 0) for h in range(24)],
         "languages": dict(Counter(l for name in histories for l in languages[name]).most_common()),
     }

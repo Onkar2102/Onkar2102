@@ -1,4 +1,4 @@
-"""Draw the profile graphics in assets/ from data/profile.json.
+"""Draw the profile graphics in assets/ from data/profile.json and data/questions.json.
 
 Every graphic is written four times: light and dark, wide and narrow. The
 README picks one with <picture>. Fonts are embedded, so nothing is loaded from
@@ -15,7 +15,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 
-# The theme: teal is Data, violet is Dreams, orange is Dharma.
 THEMES = {
     "light": dict(surface="#ffffff", ink="#1f2328", soft="#59636e", grid="#d8dee4",
                   mute="#8c959f", teal="#00897a", orange="#e8590c", violet="#6a4ce2", contour="#00897a"),
@@ -64,60 +63,13 @@ def text_width(content, size=13):
     return len(content) * size * 0.55
 
 
-def nice_date(iso, day=False):
-    d = date.fromisoformat(iso)
-    return f"{d:%b} {d.day}, {d.year}" if day else f"{d:%b %Y}"
-
-
-# --- Motifs: Dreams is a crescent moon, Dharma a wheel, Data is dots ---------
-
-def moon(x, y, r, color):
-    """A solid crescent centred on (x, y)."""
-    return (f'<path transform="translate({x:.1f} {y:.1f}) rotate(-25)" fill="{color}" '
-            f'd="M{r * .35:.1f} {-r * .94:.1f}A{r} {r} 0 1 0 {r * .35:.1f} {r * .94:.1f}'
-            f'A{r * .98:.1f} {r * .98:.1f} 0 0 1 {r * .35:.1f} {-r * .94:.1f}Z"/>')
-
-
-def dotted_moon(x, y, r, color):
-    pitch, dots = r / 5.6, []
-    for row in range(-7, 8):
-        for col in range(-8, 9):
-            dx, dy = (col + (row % 2) / 2) * pitch, row * pitch * .87
-            if math.hypot(dx, dy) <= r and math.hypot(dx - r * .46, dy + r * .22) > r * .89:
-                dots.append(f'<circle cx="{x + dx:.1f}" cy="{y + dy:.1f}" r="{pitch * .38:.1f}"/>')
-    return f'<g fill="{color}">{"".join(dots)}</g>'
-
-
-def wheel(x, y, r, color, surface="none"):
-    """A dharma wheel with twenty-four spokes, turning slowly."""
-    parts = [f'<circle r="{r}" fill="{surface}" stroke-width="2"/><circle r="{r * .8:.1f}" fill="none" stroke-opacity=".6"/>'
-             f'<circle r="{r * .19:.1f}" fill="none" stroke-width="1.5"/>']
-    for spoke in range(24):
-        c, s = math.cos(math.tau * spoke / 24), math.sin(math.tau * spoke / 24)
-        parts.append(f'<path d="M{r * .19 * c:.1f} {r * .19 * s:.1f}L{r * .8 * c:.1f} {r * .8 * s:.1f}" stroke-opacity=".75"/>'
-                     f'<circle cx="{r * .9 * c:.1f}" cy="{r * .9 * s:.1f}" r="{r * .04:.1f}" fill="{color}" stroke="none"/>')
-    return f'<g transform="translate({x:.1f} {y:.1f})" stroke="{color}"><g class="wheel">{"".join(parts)}</g></g>'
-
-
-def small_wheel(x, y, r, color):
-    spokes = "".join(f"M0 0L{r * math.cos(math.tau * k / 8):.1f} {r * math.sin(math.tau * k / 8):.1f}" for k in range(8))
-    return (f'<g transform="translate({x:.1f} {y:.1f})" stroke="{color}" fill="none">'
-            f'<circle r="{r}" stroke-width="1.8"/><path d="{spokes}" stroke-width="1.1"/></g>')
-
-
 # --- Hero: a small evolutionary search on a fitness landscape ----------------
-# The population is Data. One peak is Dreams, the other is Dharma.
 
 PEAKS = [(0.70, 0.30, 0.20, 1.00), (0.33, 0.66, 0.17, 0.86),
          (0.93, 0.80, 0.13, 0.55), (0.16, 0.16, 0.13, 0.42)]
 GENERATIONS = 9
 STEP = 1.3  # seconds per generation
 HOLD = 5.0  # seconds to rest on the final population
-
-
-def on_motif(x, y):
-    """True where a dot would cover the moon or the wheel."""
-    return any(math.hypot((x - px) * 560, (y - py) * 300) < 52 for px, py, *_ in PEAKS[:2])
 
 
 def fitness(x, y):
@@ -133,7 +85,7 @@ def evolve():
     """A seeded steady-state search with two niches.
 
     Each niche keeps to the slopes around its own peak, as species do in
-    ToxSearch-S. Returns one track per population slot: a list of (parent, child) moves or
+    a speciated search. Returns one track per population slot: a list of (parent, child) moves or
     None for each generation, starting from the slot's first position.
     """
     rng = random.Random(2102)
@@ -158,7 +110,7 @@ def evolve():
                 parent = rng.choice(parents)
                 child = (parent[0] + rng.gauss(0, 0.05), parent[1] + rng.gauss(0, 0.06))
                 inside = 0.02 < child[0] < 0.98 and 0.04 < child[1] < 0.96
-                if inside and nearest_peak(*child) == species and not on_motif(*child) and fitness(*child) > fitness(*population[slot]):
+                if inside and nearest_peak(*child) == species and fitness(*child) > fitness(*population[slot]):
                     replaced[slot] = (parent, child)
             for slot, track in enumerate(moves):
                 track.append(replaced.get(slot))
@@ -239,23 +191,14 @@ def hero(theme, narrow):
         body.append(f'<path d="{path}" fill="none" stroke="{t["contour"]}" '
                     f'stroke-opacity="{0.16 + 0.045 * n:.2f}" stroke-width="1"/>')
 
-    size = 30 if narrow else 40
-    for n, (x, y) in enumerate([(.08, .42), (.22, .34), (.40, .10), (.52, .60), (.50, .92), (.20, .92), (.86, .52), (.60, .06)]):
-        x, y = place(x, y)
-        body.append(f'<circle class="star" style="animation-delay:{-n * .9:.1f}s" cx="{x:.1f}" cy="{y:.1f}" '
-                    f'r="{1.6 + n % 3 * .4:.1f}" fill="{t["violet"]}"/>')
-    body.append(wheel(*place(*PEAKS[0][:2]), size, t["orange"], t["surface"]))
-    x, y = place(*PEAKS[1][:2])
-    body.append(dotted_moon(x + size * .2, y, size * .85, t["violet"]))
-
     total = GENERATIONS * STEP + HOLD
     css, trails, dots = [], [], []
 
     def pct(seconds):
         return f"{100 * seconds / total:.2f}%"
 
-    color = t["teal"]
-    for n, (_, start, moves) in enumerate(evolve()):
+    for n, (species, start, moves) in enumerate(evolve()):
+        color = t["teal"] if species == 0 else t["orange"]
         x, y = place(*start)
         frames = [f"0%{{transform:translate({x:.1f}px,{y:.1f}px);opacity:1}}"]
         for g, move in enumerate(moves):
@@ -288,8 +231,6 @@ def hero(theme, narrow):
     # Fade the whole population at the loop point instead of snapping back.
     css.append(f"@keyframes loop{{0%{{opacity:0}}3%{{opacity:1}}96%{{opacity:1}}100%{{opacity:0}}}}"
                f".p{{animation:loop {total:.1f}s linear infinite}}")
-    css.append("@keyframes star{50%{opacity:.2}}.star{animation:star 7s ease-in-out infinite}"
-               "@keyframes turn{to{transform:rotate(360deg)}}.wheel{animation:turn 90s linear infinite}")
     css.append("@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
     css.append(f".n{{font-size:{46 if narrow else 58}px;font-weight:600;fill:{t['ink']};letter-spacing:-.03em}}"
                f".g{{font-size:{17 if narrow else 19}px;fill:{t['soft']}}}")
@@ -298,137 +239,179 @@ def hero(theme, narrow):
     else:
         name_x, name_y, words_y = 2, 150, 190
     body.append(text(name_x, name_y, "Onkar Shelar", "n"))
-    # Each word carries its motif, which doubles as the key to the picture.
-    scale, icon_y = (.9 if narrow else 1), words_y - 6
-    x = name_x + 9
-    body.append("".join(f'<circle cx="{x + dx}" cy="{icon_y + dy}" r="2.6" fill="{t["teal"]}"/>'
-                        for dx, dy in [(-4, 4), (3, 4), (3, -3)]))
-    body.append(text(x + 14, words_y, "Data", "g"))
-    x += 82 * scale
-    body.append(moon(x + 2, icon_y, 8, t["violet"]))
-    body.append(text(x + 14, words_y, "Dreams", "g"))
-    x += 108 * scale
-    body.append(small_wheel(x, icon_y, 8, t["orange"]))
-    body.append(text(x + 15, words_y, "Dharma", "g"))
+    body.append(text(name_x + 3, words_y, "Data  |  Dreams  |  Dharma", "g"))
     return svg(width, height, theme,
-               "Onkar Shelar. Data, Dreams, Dharma. Beside the name, a population of data points climbs "
-               "a landscape with two summits: a crescent moon for Dreams and a wheel for Dharma.", "".join(body), "".join(css))
+               "Onkar Shelar. Data, Dreams, Dharma. Beside the name, an evolutionary search climbs "
+               "two peaks of a fitness landscape.", "".join(body), "".join(css))
 
 
-# --- Lineage: every repository on one timeline -------------------------------
+# --- Questions: the problems behind the projects -------------------------------
+# data/questions.json holds the words. Each picture below is a tiny moving
+# sketch of its problem, drawn in a box 76 wide and 52 tall.
 
-def bead_radius(commits):
-    return max(2.6, 1.75 * math.sqrt(commits))
+def ring(x, y, r, extra=""):
+    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" {extra}/>'
 
 
-def lineage(data, theme, narrow):
+def picture_breach():
+    """Probes run at a wall. One gets through."""
+    wall = "".join(f'<rect x="44" y="{2 + k * 10}" width="5" height="8" rx="1.5"/>' for k in range(5) if k != 2)
+    probes = "".join(f'<g class="bump" style="animation-delay:{-k * .7:.1f}s">{ring(16 + k % 2 * 8, 6 + k * 10, 3)}</g>'
+                     for k in range(5) if k != 2)
+    return (f'<g opacity=".45">{wall}</g><g opacity=".6">{probes}</g>'
+            f'<path d="M8 26H68" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 4" opacity=".6"/>'
+            f'<g class="through">{ring(8, 26, 4.5)}</g>')
+
+
+def picture_species():
+    """Three separate clusters, each breathing on its own."""
+    rng, out = random.Random(7), []
+    for k, (cx, cy, n) in enumerate([(16, 17, 9), (57, 13, 7), (40, 40, 8)]):
+        dots = "".join(ring(cx + 2.7 * math.sqrt(m) * math.cos(m * 2.4), cy + 2.7 * math.sqrt(m) * math.sin(m * 2.4),
+                            round(rng.uniform(1.6, 2.5), 1)) for m in range(n))
+        halo = ring(cx, cy, 12.5, 'fill="none" stroke="currentColor" stroke-opacity=".45"')
+        out.append(f'<g class="breathe" style="transform-origin:{cx}px {cy}px;animation-delay:{-k * 1.6:.1f}s">{halo}{dots}</g>')
+    return "".join(out)
+
+
+def picture_circuit():
+    """Three wires, two gates, two controlled links and a passing pulse."""
+    wires = "".join(f"M2 {y}H74" for y in (10, 26, 42))
+    pulses = "".join(f'<g class="pulse" style="animation-delay:{-k * 1.1:.1f}s">{ring(2, y, 2.4)}</g>'
+                     for k, y in enumerate((10, 26, 42)))
+    return (f'<path d="{wires}" stroke="currentColor" opacity=".5"/>{pulses}'
+            '<path d="M36 10V26M58 26V42" stroke="currentColor" stroke-width="1.5"/>'
+            '<rect x="12" y="3" width="14" height="14" rx="3"/><rect x="12" y="35" width="14" height="14" rx="3"/>'
+            + ring(36, 10, 3.2) + ring(58, 42, 3.2)
+            + ring(36, 26, 5, 'class="hollow"') + ring(58, 26, 5, 'class="hollow"')
+            + '<path d="M36 21V31M31 26H41M58 21V31M53 26H63" stroke="currentColor" stroke-width="1.5"/>')
+
+
+def picture_route():
+    """A ride across a street grid."""
+    grid = "".join(f"M{x} 2V50" for x in range(8, 76, 15)) + "".join(f"M2 {y}H74" for y in (8, 20, 32, 44))
+    route = "M8 44H38V20H68V8"
+    return (f'<path d="{grid}" stroke="currentColor" opacity=".25"/>'
+            f'<path d="{route}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
+            + ring(8, 44, 4.5, 'class="hollow" stroke-width="2.5"') + ring(68, 8, 4.5)
+            + f'<circle class="car" r="3.6" style="offset-path:path(\'{route}\')"/>')
+
+
+def picture_flock():
+    """Birds in formation."""
+    birds = [(58, 26), (47, 19), (47, 33), (36, 12), (36, 40), (25, 5), (25, 47)]
+    out = []
+    for k, (x, y) in enumerate(birds):
+        out.append(f'<path class="wing" style="transform-origin:{x}px {y}px;animation-delay:{-k * .23:.2f}s" '
+                   f'd="M{x - 6} {y - 4}Q{x - 2} {y - 4} {x} {y}Q{x + 2} {y - 4} {x + 6} {y - 4}"/>')
+    return f'<g class="drift" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">{"".join(out)}</g>'
+
+
+def picture_commits():
+    """Lines of text on the left, each sorted to a category on the right."""
+    out = []
+    for k, (length, target) in enumerate([(26, 2), (18, 0), (30, 1), (22, 2)]):
+        y, ty = 6 + k * 13.3, 10 + target * 16
+        out.append(f'<rect x="2" y="{y - 2:.1f}" width="{length}" height="4" rx="2" opacity=".55"/>'
+                   f'<path class="sort" style="animation-delay:{k * .9:.1f}s" pathLength="1" fill="none" stroke="currentColor" '
+                   f'stroke-width="1.5" d="M{length + 5} {y:.1f}C46 {y:.1f} 44 {ty} 60 {ty}"/>')
+    return "".join(out) + "".join(f'<rect x="61" y="{y - 5}" width="13" height="10" rx="3"/>' for y in (10, 26, 42))
+
+
+def picture_pipeline():
+    """Scattered records on the left, orderly rows on the right."""
+    rng = random.Random(12)
+    loose = "".join(f'<g class="jiggle" style="animation-delay:{-k * .37:.2f}s">'
+                    f'{ring(3 + k % 4 * 7 + rng.uniform(-2, 2), 5 + k // 4 * 10.5 + rng.uniform(-3.5, 3.5), 2.2)}</g>' for k in range(20))
+    tidy = "".join(f'<rect x="{51 + c * 8.5}" y="{5 + row * 11.5:.1f}" width="6.5" height="7.5" rx="1.5"/>'
+                   for row in range(4) for c in range(3))
+    return (f'<g opacity=".55">{loose}</g><path class="flow" d="M33 26H44M40 21.5L45 26L40 30.5" fill="none" stroke="currentColor" '
+            f'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>{tidy}')
+
+
+def picture_document():
+    """A page read line by line, and the braces it turns into."""
+    lines = "".join(f'<rect x="9" y="{9 + k * 7}" width="{(18, 14, 18, 10, 16)[k]}" height="3" rx="1.5" opacity=".5"/>' for k in range(5))
+    facts = "".join(ring(56, y, 1.9) + f'<rect x="60" y="{y - 1.5}" width="{w}" height="3" rx="1.5"/>'
+                    for y, w in ((16, 6), (26, 5), (36, 6)))
+    return ('<rect x="3" y="2" width="30" height="48" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>'
+            f'{lines}<rect class="scan" x="5" y="7" width="26" height="7" rx="2" opacity=".45"/>'
+            '<path d="M50 5Q46 5 46 10V21Q46 26 42 26Q46 26 46 31V42Q46 47 50 47M70 5Q74 5 74 10V21Q74 26 78 26Q74 26 74 31V42Q74 47 70 47" '
+            f'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" transform="translate(-2 0)"/>{facts}')
+
+
+def picture_target():
+    """Columns against a stepped target line."""
+    columns = "".join(f'<path class="grow" style="animation-delay:{k * .12:.2f}s;transform-origin:0 50px" '
+                      f'd="{bar_up(4 + k * 14, 50 - h, 9, h, 2.5)}" opacity="{1 if h >= goal else .45}"/>'
+                      for k, (h, goal) in enumerate(((20, 16), (13, 20), (30, 24), (24, 32), (42, 36))))
+    return (f'{columns}<path d="M1 34H15V30H29V26H43V18H57V14H73" fill="none" stroke="currentColor" '
+            'stroke-width="1.5" stroke-linejoin="round"/>')
+
+
+PICTURE_CSS = (
+    "@keyframes bump{0%,60%,100%{transform:none}30%{transform:translateX(16px)}}.bump{animation:bump 2.8s ease-in infinite}"
+    "@keyframes through{0%{transform:none;opacity:0}10%{opacity:1}85%{opacity:1}100%{transform:translateX(60px);opacity:0}}"
+    ".through{transform:translateX(56px);animation:through 4s ease-in-out infinite}"
+    "@keyframes breathe{50%{transform:scale(.88)}}.breathe{animation:breathe 5s ease-in-out infinite}"
+    "@keyframes pulse{to{transform:translateX(72px)}}.pulse{animation:pulse 3.4s linear infinite}"
+    "@keyframes car{0%{offset-distance:0%}80%,100%{offset-distance:100%}}.car{offset-distance:55%;animation:car 5s ease-in-out infinite}"
+    "@keyframes wing{50%{transform:scaleY(.35)}}.wing{animation:wing 1.5s ease-in-out infinite}"
+    "@keyframes drift{50%{transform:translateX(7px)}}.drift{animation:drift 7s ease-in-out infinite}"
+    "@keyframes sort{0%{stroke-dashoffset:1}25%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}"
+    ".sort{stroke-dasharray:1;animation:sort 6s ease-out infinite backwards}"
+    "@keyframes jiggle{50%{transform:translate(2px,-2px)}}.jiggle{animation:jiggle 3s ease-in-out infinite}"
+    "@keyframes flow{50%{transform:translateX(3px)}}.flow{animation:flow 1.8s ease-in-out infinite}"
+    "@keyframes scan{50%{transform:translateY(29px)}}.scan{animation:scan 5s ease-in-out infinite}"
+    "@keyframes grow{from{transform:scaleY(0)}}.grow{animation:grow .9s cubic-bezier(.2,.8,.3,1) backwards}"
+    "@media (prefers-reduced-motion:reduce){*{animation:none!important}}"
+)
+
+
+def wrap(content, limit):
+    lines = [""]
+    for word in content.split():
+        if len(lines[-1]) + len(word) + 1 > limit and lines[-1]:
+            lines.append(word)
+        else:
+            lines[-1] = f"{lines[-1]} {word}".strip()
+    return lines
+
+
+def questions(groups, theme, narrow):
     t = THEMES[theme]
     width = NARROW if narrow else WIDE
-    left, right = 16, width - 16
-    repos = data["repos"]
-    parents = {r["parent"] for r in repos if "parent" in r}
-    family = [r for r in repos if r["name"] in parents or "parent" in r]
-    others = [r for r in repos if r not in family]
-
-    start = date.fromisoformat(min(r["first"] for r in repos)).replace(day=1)
-    end = date.fromisoformat(data["updated"])
-    span = (end - start).days or 1
-
-    def px(day):
-        return left + (right - left) * (day - start).days / span
-
-    def middle(month):
-        return min(date.fromisoformat(month + "-15"), end)
-
-    top = 100 if narrow else 78
-    family_gap, other_gap = 62, 36 if narrow else 27
-    rows, y = {}, top + 30
-    for r in family:
-        rows[r["name"]] = y
-        y += family_gap
-    y += (16 if narrow else 2) if family else 0
-    for r in others:
-        rows[r["name"]] = y
-        y += other_gap
-    bottom = y - other_gap + 20
-    height = bottom + 30
-
-    count = sum(r["commits"] for r in repos)
-    body = [text(2, 22, "How the work branches", "h"),
-            text(2, 44, f"{count} commits across {len(repos)} public repositories, forks left out")]
-
-    # Bead size key
-    kx, ky = (2, 66) if narrow else (width - 262, 40)
-    body.append(text(kx, ky, "Commits in a month"))
-    kx += 128
-    for n in (1, 10, 50):
-        radius = bead_radius(n)
-        body.append(f'<circle cx="{kx + radius:.1f}" cy="{ky - 4.5}" r="{radius:.1f}" fill="{t["mute"]}"/>')
-        kx += 2 * radius + 5
-        body.append(text(kx, ky, n))
-        kx += text_width(str(n)) + 13
-
-    # Year and half-year rules
-    tick = date(start.year, 1, 1)
-    while tick <= end:
-        if tick >= start:
-            x = px(tick)
-            body.append(f'<path d="M{x:.1f} {top}V{bottom}" stroke="{t["grid"]}"/>')
-            if right - x > 30:
-                body.append(text(x + 5, bottom + 18, tick.year if tick.month == 1 else f"{tick:%b}"))
-        tick = date(tick.year + (tick.month == 7), 1 if tick.month == 7 else 7, 1)
-    body.append(f'<path d="M{left} {bottom}H{right}" stroke="{t["grid"]}"/>')
-
-    # Branches first, so they leave from underneath the parent's beads.
-    for r in sorted(family, key=lambda r: "parent" not in r) + others:
-        y = rows[r["name"]]
-        branch = "parent" in r
-        in_family = r in family
-        color = t["orange"] if branch else t["teal"] if in_family else t["mute"]
-        months = [(middle(m), n) for m, n in r["months"].items()]
-        x0, x1 = px(months[0][0]), px(months[-1][0])
-        line_width = 2 if in_family else 1.5
-        if branch:
-            bx, by = px(date.fromisoformat(r["branched"])), rows[r["parent"]]
-            bend = max(14, min(30, x0 - bx + 10))
-            path = f"M{bx:.1f} {by}C{bx + bend * .5:.1f} {by} {bx + bend * .2:.1f} {y} {bx + bend:.1f} {y}H{x1:.1f}"
+    body = [text(2, 22, "Questions I have worked on", "h")]
+    y = 44
+    for group in groups:
+        color = t[group["color"]]
+        body.append(f'<path d="M0 {y}H{width}" stroke="{t["grid"]}"/>')
+        if narrow:
+            body.append(text(2, y + 38, group["verb"], "v"))
+            y += 56
+            picture_x, words_x, limit = 2, 96, 42
         else:
-            path = f"M{x0:.1f} {y}H{x1:.1f}"
-        body.append(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="{line_width}" stroke-linecap="round"/>')
-        for day, n in months:
-            ring = f' stroke="{t["surface"]}" stroke-width="1.5"' if bead_radius(n) > 5 else ""
-            body.append(f'<circle cx="{px(day):.1f}" cy="{y}" r="{bead_radius(n):.1f}" fill="{color}"{ring}/>')
-
-        # Names: above the line for the main family and on phones, else at the tip.
-        largest = max(bead_radius(n) for n in r["months"].values())
-        size = text_width(r["name"], 13)
-        if in_family:
-            note = f"{r['commits']} commits"
-            if branch:
-                source = "" if narrow else f" from {r['parent']}"
-                note += f" since branching{source}, {nice_date(r['branched'])}"
-            if branch:
-                # Below the row, where the branch leaves free space.
-                lx = x0
-                overflow = lx + text_width(f"{r['name']}  {note}") - right
-                lx -= max(0, overflow)
-                ly = y + largest + 17
-            else:
-                lx, ly = x0 - 4, y - largest - 9
-            body.append(f'<text x="{lx:.1f}" y="{ly:.1f}" class="o"><tspan class="b">{escape(r["name"])}</tspan>'
-                        f'<tspan dx="7">{escape(note)}</tspan></text>')
-        elif narrow:
-            lx = min(x0 - 4, right - size)
-            body.append(text(max(left, lx), y - largest - 6, r["name"], "o"))
-        else:
-            tip = x1 + bead_radius(list(r["months"].values())[-1]) + 8
-            if tip + size <= right:
-                body.append(text(tip, y + 4.5, r["name"], "o"))
-            else:
-                body.append(text(x0 - bead_radius(months[0][1]) - 8, y + 4.5, r["name"], "o", "end"))
-    title = f"Timeline of {len(repos)} repositories. " + " ".join(
-        f"{r['name']}: {r['commits']} commits, {nice_date(r['first'])} to {nice_date(r['last'])}." for r in family)
-    return svg(width, round(height), theme, title, "".join(body))
+            body.append(text(2, y + 47, group["verb"], "v"))
+            y += 16
+            picture_x, words_x, limit = 176, 280, 80
+        for item in group["work"]:
+            lines = wrap(item["question"], limit)
+            block = 24 + 20 * len(lines) + 20
+            row = max(block, 56) + (20 if narrow else 18)
+            sketch = globals()["picture_" + item["picture"]]()
+            body.append(f'<g transform="translate({picture_x} {y + 6})" fill="{color}" color="{color}">{sketch}</g>')
+            body.append(text(words_x, y + 17, item["skill"], "s"))
+            for k, line in enumerate(lines):
+                body.append(text(words_x, y + 39 + 20 * k, line, "q"))
+            body.append(text(words_x, y + 39 + 20 * len(lines), item["tools"]))
+            y += row
+        y += 4 if narrow else 0
+    css = (f".v{{font-size:30px;font-weight:600;letter-spacing:-.02em;fill:{t['ink']}}}"
+           f".s{{font-size:16px;font-weight:600;fill:{t['ink']}}}.q{{font-size:15px;fill:{t['ink']}}}"
+           f".hollow{{fill:{t['surface']};stroke:currentColor}}" + PICTURE_CSS)
+    title = "Questions I have worked on. " + " ".join(
+        f"{item['skill']}: {item['question']}" for group in groups for item in group["work"])
+    return svg(width, y, theme, title, "".join(body), css)
 
 
 # --- Activity: contributions by week -----------------------------------------
@@ -503,7 +486,7 @@ def activity(data, theme, narrow):
 
 # --- Rhythm and tools --------------------------------------------------------
 
-NIGHT_ENDS = 6  # commits from midnight until this hour are drawn in the Dreams color
+NIGHT_ENDS = 6  # commits from midnight until this hour are drawn in violet
 
 
 def hours_panel(data, t, x0, width, y0):
@@ -529,8 +512,7 @@ def hours_panel(data, t, x0, width, y0):
     body.append(f'<path d="M{x0} {bottom + .5}H{x0 + width}" stroke="{t["mute"]}"/>')
     night = sum(hours[:NIGHT_ENDS])
     if night and peak >= 10:
-        body.append(moon(x0 + 9, top - 13, 7, t["violet"]))
-        body.append(text(x0 + 20, top - 8, f"{night} after midnight", "b"))
+        body.append(text(x0 + 2, top - 8, f"{night} after midnight", "b"))
     px = x0 + (peak + .5) * slot
     anchor = "end" if peak > 17 else "start" if peak < 6 else "middle"
     px += {"end": slot / 2, "start": -slot / 2, "middle": 0}[anchor]
@@ -568,11 +550,12 @@ def rhythm(data, theme, narrow):
 
 def main():
     data = json.loads((ROOT / "data" / "profile.json").read_text())
+    groups = json.loads((ROOT / "data" / "questions.json").read_text())
     for theme in THEMES:
         for narrow in (False, True):
             suffix = f"{theme}{'-narrow' if narrow else ''}.svg"
             (ASSETS / f"hero-{suffix}").write_text(hero(theme, narrow))
-            (ASSETS / f"lineage-{suffix}").write_text(lineage(data, theme, narrow))
+            (ASSETS / f"questions-{suffix}").write_text(questions(groups, theme, narrow))
             (ASSETS / f"activity-{suffix}").write_text(activity(data, theme, narrow))
             (ASSETS / f"rhythm-{suffix}").write_text(rhythm(data, theme, narrow))
 

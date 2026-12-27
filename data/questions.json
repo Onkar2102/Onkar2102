@@ -1,0 +1,29 @@
+[
+  {
+    "verb": "Evolve",
+    "color": "teal",
+    "work": [
+      {"picture": "breach", "skill": "LLM red-teaming", "question": "Can evolution find the prompts that slip past a model's safety training?", "tools": "Python, Llama 3.1, Perspective API"},
+      {"picture": "species", "skill": "Quality-diversity search", "question": "How do you find many different weaknesses, not the same one twice?", "tools": "Sentence embeddings, speciation, MPI"},
+      {"picture": "circuit", "skill": "Quantum circuit search", "question": "Can a quantum circuit be evolved instead of designed by hand?", "tools": "Python, Qiskit, PennyLane"}
+    ]
+  },
+  {
+    "verb": "Predict",
+    "color": "violet",
+    "work": [
+      {"picture": "route", "skill": "Predictive modeling", "question": "What should a taxi ride across New York cost?", "tools": "XGBoost, Random Forest, PySpark, Flask"},
+      {"picture": "flock", "skill": "Ecological data analysis", "question": "What links 39 million bird sightings to 23 years of weather?", "tools": "FeederWatch sightings, Open-Meteo weather"},
+      {"picture": "commits", "skill": "Text classification", "question": "Can a commit message reveal why the code was changed?", "tools": "TF-IDF, scikit-learn, Keras"}
+    ]
+  },
+  {
+    "verb": "Build",
+    "color": "orange",
+    "work": [
+      {"picture": "pipeline", "skill": "Data engineering", "question": "How do scattered credit records become one dataset you can trust?", "tools": "Spark, GCP Dataproc"},
+      {"picture": "document", "skill": "LLM applications", "question": "Can a language model turn a document into clean, structured facts?", "tools": "LangChain, Pydantic"},
+      {"picture": "target", "skill": "Business intelligence", "question": "Are sales meeting their targets, and where is stock piling up?", "tools": "Power BI"}
+    ]
+  }
+]
