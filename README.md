@@ -21,7 +21,7 @@
   <img src="assets/questions-light.svg" width="100%" alt="Questions I have worked on, grouped as Evolve, Predict and Build.">
 </picture>
 
-# See the work: [LLM red-teaming](https://github.com/Onkar2102/ToxSearch) ([paper](https://link.springer.com/chapter/10.1007/978-3-032-23607-4_9)) · [quality-diversity search](https://github.com/Onkar2102/ToxSearch-S) · [quantum circuit search](https://github.com/Onkar2102/exaqc) · [predictive modeling](https://github.com/Onkar2102/Predictive-Analytics-for-NYC-Taxi-System) · [ecological data analysis](https://github.com/Onkar2102/Avian-Forecast-1) · [text classification](https://github.com/Onkar2102/Automated-Software-Refactoring-Commit-Classifier) · [data engineering](https://github.com/Onkar2102/Big-Data-Engineering) · [LLM applications](https://github.com/Onkar2102/Document-Portal) · [business intelligence](https://github.com/Onkar2102/Sales-Analytics)
+ <!-- See the work: [LLM red-teaming](https://github.com/Onkar2102/ToxSearch) ([paper](https://link.springer.com/chapter/10.1007/978-3-032-23607-4_9)) · [quality-diversity search](https://github.com/Onkar2102/ToxSearch-S) · [quantum circuit search](https://github.com/Onkar2102/exaqc) · [predictive modeling](https://github.com/Onkar2102/Predictive-Analytics-for-NYC-Taxi-System) · [ecological data analysis](https://github.com/Onkar2102/Avian-Forecast-1) · [text classification](https://github.com/Onkar2102/Automated-Software-Refactoring-Commit-Classifier) · [data engineering](https://github.com/Onkar2102/Big-Data-Engineering) · [LLM applications](https://github.com/Onkar2102/Document-Portal) · [business intelligence](https://github.com/Onkar2102/Sales-Analytics) -->
 
 <br>
 
