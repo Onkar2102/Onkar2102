@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["scripts/**", ".github/workflows/profile-graphics.yml"]
+    paths: ["scripts/**", "data/questions.json", ".github/workflows/profile-graphics.yml"]
   pull_request:
-    paths: ["scripts/**", ".github/workflows/profile-graphics.yml"]
+    paths: ["scripts/**", "data/questions.json", ".github/workflows/profile-graphics.yml"]
 
 permissions:
   contents: write
