@@ -17,9 +17,9 @@ ASSETS = ROOT / "assets"
 
 THEMES = {
     "light": dict(surface="#ffffff", ink="#1f2328", soft="#59636e", grid="#d8dee4",
-                  mute="#8c959f", teal="#00897a", orange="#e8590c", contour="#00897a"),
+                  mute="#8c959f", teal="#00897a", orange="#e8590c", violet="#6a4ce2", contour="#00897a"),
     "dark": dict(surface="#0d1117", ink="#f0f6fc", soft="#9198a1", grid="#262c34",
-                 mute="#656c76", teal="#0fa793", orange="#e8682a", contour="#0fa793"),
+                 mute="#656c76", teal="#0fa793", orange="#e8682a", violet="#9887ef", contour="#0fa793"),
 }
 # Markup and tooling say little about what a project is about.
 HIDDEN_LANGUAGES = {"HTML", "CSS", "Shell", "Batchfile", "Dockerfile", "Makefile"}
@@ -178,7 +178,7 @@ def join(segments):
 def hero(theme, narrow):
     t = THEMES[theme]
     if narrow:
-        width, height, box = NARROW, 400, (0, 122, NARROW, 278)
+        width, height, box = NARROW, 356, (0, 78, NARROW, 278)
     else:
         width, height, box = WIDE, 300, (300, 0, 560, 300)
 
@@ -238,14 +238,93 @@ def hero(theme, narrow):
                f".p{{animation:loop {total:.1f}s linear infinite}}")
     css.append("@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
     css.append(f".n{{font-size:{46 if narrow else 58}px;font-weight:600;fill:{t['ink']};letter-spacing:-.03em}}"
-               f".g{{font-size:{18 if narrow else 20}px;fill:{t['soft']}}}")
+               )
     if narrow:
-        body += [text(4, 52, "Onkar Shelar", "n"), text(6, 86, "Data  |  Dreams  |  Dharma", "g")]
+        body.append(text(4, 52, "Onkar Shelar", "n"))
     else:
-        body += [text(2, 148, "Onkar Shelar", "n"), text(5, 186, "Data  |  Dreams  |  Dharma", "g")]
+        body.append(text(2, 170, "Onkar Shelar", "n"))
     return svg(width, height, theme,
-               "Onkar Shelar. Data, Dreams, Dharma. Behind the name, an evolutionary search climbs "
+               "Onkar Shelar. Beside the name, an evolutionary search climbs "
                "two peaks of a fitness landscape.", "".join(body), "".join(css))
+
+
+# --- Triad: Data, Dreams, Dharma ---------------------------------------------
+# Three pictures drawn in the same dots, each centred on (0, 0) and about
+# 200 wide and 150 tall.
+
+def dot(x, y, r, extra=""):
+    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}"{extra}/>'
+
+
+def data_picture(hours):
+    """My commits by hour of day, stacked as dots that drop into place."""
+    pitch = 8.4
+    per_dot = max(1, math.ceil(max(hours) / 16))
+    out = [f'<path d="M{-12 * pitch:.1f} 72H{12 * pitch:.1f}" stroke="currentColor" stroke-opacity=".45"/>']
+    for hour, n in enumerate(hours):
+        column = "".join(dot((hour - 11.5) * pitch, 65 - k * pitch, 3) for k in range(math.ceil(n / per_dot)))
+        if column:
+            out.append(f'<g class="drop" style="animation-delay:{hour * .06:.2f}s">{column}</g>')
+    return "".join(out)
+
+
+def dreams_picture():
+    """A crescent moon and a few stars over a slow swell."""
+    out, pitch = [], 6.6
+    for row in range(-7, 8):
+        for col in range(-8, 9):
+            x, y = (col + (row % 2) / 2) * pitch, row * pitch * .87
+            if math.hypot(x, y) <= 37 and math.hypot(x - 17, y + 8) > 33:
+                out.append(dot(x + 6, y - 32, 2.5))
+    for n, (x, y, r) in enumerate([(-82, -52, 2), (-56, -18, 1.5), (-44, -66, 1.5), (30, -44, 2),
+                                   (62, -64, 1.5), (84, -30, 2.2), (54, -12, 1.5), (-88, -8, 1.5)]):
+        out.append(dot(x, y, r, f' class="star" style="animation-delay:{-n * .9:.1f}s"'))
+    for row in range(4):
+        for col in range(24):
+            phase = col / 24 * 2 + row * .1
+            y = 24 + row * 14 + 4 * math.sin(math.tau * phase)
+            out.append(dot((col - 11.5) * 8.4, y, 2.8 - row * .4,
+                           f' class="wave" opacity="{1 - row * .22:.2f}" style="animation-delay:{-phase * 6 % 6 - 6:.2f}s"'))
+    return "".join(out)
+
+
+def dharma_picture():
+    """The dharma wheel with twenty-four spokes, turning slowly."""
+    out = ['<g fill="none" stroke="currentColor"><circle r="72" stroke-width="2"/>'
+           '<circle r="58" stroke-opacity=".5"/><circle r="13" stroke-width="2"/></g>', dot(0, 0, 4.5)]
+    for spoke in range(24):
+        c, s = math.cos(math.tau * spoke / 24), math.sin(math.tau * spoke / 24)
+        out.append(f'<path d="M{13 * c:.1f} {13 * s:.1f}L{58 * c:.1f} {58 * s:.1f}" stroke="currentColor" stroke-opacity=".6"/>')
+        out.append(dot(65 * c, 65 * s, 3))
+        out.append(dot(40 * c, 40 * s, 2.2))
+    return f'<g class="wheel">{"".join(out)}</g>'
+
+
+def triad(data, theme, narrow):
+    t = THEMES[theme]
+    pictures = [("Data", t["teal"], data_picture(data["hours"])),
+                ("Dreams", t["violet"], dreams_picture()),
+                ("Dharma", t["orange"], dharma_picture())]
+    width, height = (NARROW, 540) if narrow else (WIDE, 254)
+    body = []
+    for n, (word, color, picture) in enumerate(pictures):
+        if narrow:
+            x, y, wx, wy, anchor = 112, 90 + n * 180, 252, 101 + n * 180, "start"
+        else:
+            x, y, anchor = 128 + n * 302, 102, "middle"
+            wx, wy = x, 230
+        body.append(f'<g transform="translate({x} {y})" fill="{color}" color="{color}">{picture}</g>')
+        body.append(text(wx, wy, word, "w", anchor))
+    css = (f".w{{font-size:{34 if narrow else 28}px;font-weight:600;fill:{t['ink']};letter-spacing:-.02em}}"
+           "@keyframes drop{from{transform:translateY(-90px);opacity:0}}"
+           ".drop{animation:drop .9s cubic-bezier(.2,.8,.3,1) both}"
+           "@keyframes star{50%{opacity:.2}}.star{animation:star 7s ease-in-out infinite}"
+           "@keyframes wave{50%{transform:translateY(-4px)}}.wave{animation:wave 6s ease-in-out infinite}"
+           "@keyframes turn{to{transform:rotate(360deg)}}.wheel{animation:turn 90s linear infinite}"
+           "@media (prefers-reduced-motion:reduce){*{animation:none!important}}")
+    return svg(width, height, theme,
+               "Data, Dreams, Dharma. Data is my commits by hour of day, Dreams is a crescent moon over "
+               "waves, Dharma is a wheel with twenty-four spokes.", "".join(body), css)
 
 
 # --- Lineage: every repository on one timeline -------------------------------
@@ -498,6 +577,7 @@ def main():
         for narrow in (False, True):
             suffix = f"{theme}{'-narrow' if narrow else ''}.svg"
             (ASSETS / f"hero-{suffix}").write_text(hero(theme, narrow))
+            (ASSETS / f"triad-{suffix}").write_text(triad(data, theme, narrow))
             (ASSETS / f"lineage-{suffix}").write_text(lineage(data, theme, narrow))
             (ASSETS / f"activity-{suffix}").write_text(activity(data, theme, narrow))
             (ASSETS / f"rhythm-{suffix}").write_text(rhythm(data, theme, narrow))
